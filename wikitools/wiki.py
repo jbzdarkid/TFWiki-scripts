@@ -2,6 +2,7 @@ from datetime import datetime, timedelta, timezone
 from threading import Lock
 from time import sleep
 from re import finditer
+import json
 import logging
 
 import requests
@@ -30,10 +31,12 @@ class Wiki:
       self.page_text_cache = FileDict('cache/text')
       self.page_html_cache = FileDict('cache/html')
       self.page_link_cache = FileDict('cache/link')
+      self.metadata_cache  = FileDict('cache/meta')
     else:
       self.page_text_cache = EmptyCache()
       self.page_html_cache = EmptyCache()
       self.page_link_cache = EmptyCache()
+      self.metadata_cache  = EmptyCache()
 
     # As of MediaWiki 1.27, logging in and remaining logged in requires correct HTTP cookie handling by your client on all requests.
     self.session = requests.Session()
@@ -150,6 +153,10 @@ class Wiki:
     return self.post_with_login(action, **kwargs)
 
   def get_namespaces(self):
+    namespaces_json = self.metadata_cache.get('namespaces', None)
+    if namespaces_json:
+      return json.loads(namespaces_json)
+
     namespaces = {}
     self.content_namespaces = []
     for namespace in self.get_with_continue('query', 'namespaces',
@@ -163,6 +170,8 @@ class Wiki:
     namespaces['Main'] = namespaces['']
     if 'Team Fortress Wiki' in namespaces:
       namespaces['TFW'] = namespaces['Team Fortress Wiki']
+
+    self.metadata_cache.set('namespaces', json.dumps(namespaces))
     return namespaces
 
   def get_current_user(self):

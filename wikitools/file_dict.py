@@ -16,7 +16,8 @@ class FileDict:
     self.root = Path(folder)
     self.root.mkdir(parents=True, exist_ok=True)
 
-    self.metadata = loads(self.get('metadata', '{}'))
+    raw_metadata = self.get('metadata', '{}')
+    self.metadata = loads(raw_metadata or '{}')
 
     # Register an atexit handler to save the metadata before we shut down.
     atexit.register(self.close)
