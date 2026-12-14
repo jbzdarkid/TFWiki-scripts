@@ -44,7 +44,7 @@ class Wiki:
       user_agent = 'TFWikiScripts (https://github.com/jbzdarkid/TFWiki-scripts, 1.0)'
     self.session.headers.update({'User-Agent': user_agent})
 
-    self.namespaces = self.get_namespaces()
+    self.get_namespaces()
 
   def __eq__(self, other):
     return self.api_url == other.api_url
@@ -154,25 +154,30 @@ class Wiki:
 
   def get_namespaces(self):
     namespaces_json = self.metadata_cache.get('namespaces', None)
-    if namespaces_json:
-      return json.loads(namespaces_json)
+    content_namespaces_json = self.metadata_cache.get('content_namespaces', None)
+    if namespaces_json and content_namespaces_json:
+      self.namespaces = json.loads(namespaces_json)
+      self.content_namespaces = json.loads(content_namespaces_json)
+      return
 
     namespaces = {}
-    self.content_namespaces = []
+    content_namespaces = []
     for namespace in self.get_with_continue('query', 'namespaces',
       meta='siteinfo',
       siprop='namespaces'
     ):
       namespaces[namespace['*']] = namespace['id']
       if namespace['id'] >= 0:
-        self.content_namespaces.append(namespace['*'])
+        content_namespaces.append(namespace['*'])
     namespaces['*'] = '*' # 'All', in many queries
     namespaces['Main'] = namespaces['']
     if 'Team Fortress Wiki' in namespaces:
       namespaces['TFW'] = namespaces['Team Fortress Wiki']
 
     self.metadata_cache.set('namespaces', json.dumps(namespaces))
-    return namespaces
+    self.metadata_cache.set('content_namespaces', json.dumps(content_namespaces))
+    self.namespaces = namespaces
+    self.content_namespaces = content_namespaces
 
   def get_current_user(self):
     return self.get('query', meta='userinfo')['query']['userinfo']['name']
